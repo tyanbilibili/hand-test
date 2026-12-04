@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      name="description"
+      content="用于 Robotic Hand 六路舵机、摄像头手势识别与校准参数的可视化调试台。"
+    />
+    <title>灵巧手调试台</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b181d'/%3E%3Cpath d='M8 22V15M13 22V10M18 22V6M23 22V13' stroke='%2353e6c5' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./debugger.css" />
+  </head>
+  <body>
+    <div class="ambient ambient-a" aria-hidden="true"></div>
+    <div class="ambient ambient-b" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="灵巧手调试台首页">
+        <span class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </span>
+        <span>
+          <span class="eyebrow">ROBOTIC HAND / CONTROL SURFACE</span>
+          <h1>灵巧手调试台</h1>
+        </span>
+      </a>
+
+      <div class="global-actions" aria-label="连接状态和快捷操作">
+        <span class="status-chip" id="serialBadge" data-state="idle">
+          <span class="status-dot" aria-hidden="true"></span>
+          串口未连接
+        </span>
+        <span class="status-chip" id="cameraBadge" data-state="idle">
+          <span class="status-dot" aria-hidden="true"></span>
+          摄像头未开启
+        </span>
+        <button class="btn btn-secondary" id="disconnectButton" type="button" disabled>
+          断开
+        </button>
+        <button class="btn btn-primary" id="connectButton" type="button">
+          连接 Arduino
+        </button>
+      </div>
+    </header>
+
+    <main class="dashboard">
+      <section class="panel hand-panel" aria-labelledby="handTitle">
+        <div class="panel-heading">
+          <div>
+            <span class="section-index">01 / DIGITAL TWIN</span>
+            <h2 id="handTitle">机械手姿态</h2>
+          </div>
+          <div class="mode-switch" role="group" aria-label="控制模式">
+            <button class="mode-button is-active" data-mode="manual" type="button" aria-pressed="true">
+              手动
+            </button>
+            <button class="mode-button" data-mode="camera" type="button" aria-pressed="false">
+              摄像头
+            </button>
+          </div>
+        </div>
+
+        <div class="hand-stage">
+          <div class="stage-grid" aria-hidden="true"></div>
+          <div class="stage-readout stage-readout-left" aria-hidden="true">
+            <span>POSE</span>
+            <strong id="poseReadout">OPEN / 100%</strong>
+          </div>
+          <div class="stage-readout stage-readout-right" aria-hidden="true">
+            <span>COMMAND BUS</span>
+            <strong>PCA9685 / 50 HZ</strong>
+          </div>
+
+          <svg
+            class="hand-visual"
+            viewBox="0 0 560 650"
+            role="img"
+            aria-labelledby="handVisualTitle handVisualDesc"
+          >
+            <title id="handVisualTitle">机械手实时姿态</title>
+            <desc id="handVisualDesc">
+              根据六路舵机脉冲实时弯曲的机械手二维示意图。
+            </desc>
+            <defs>
+              <linearGradient id="palmGradient" x1="0" y1="0" x2="0.8" y2="1">
+                <stop offset="0" stop-color="#203e46" />
+                <stop offset="1" stop-color="#10262d" />
+              </linearGradient>
+              <linearGradient id="boneGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#d9fff6" />
+                <stop offset="0.55" stop-color="#76d9c6" />
+                <stop offset="1" stop-color="#317c73" />
+              </linearGradient>
+              <filter id="softGlow" x="-60%" y="-60%" width="220%" height="220%">
+                <feGaussianBlur stdDeviation="5" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+              <pattern id="microGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+                <path d="M 22 0 L 0 0 0 22" fill="none" stroke="#8fe4d2" stroke-opacity="0.08" />
+              </pattern>
+            </defs>
+
+            <g class="hand-shadow" aria-hidden="true">
+              <path d="M 156 298 C 145 245 175 220 221 231 L 380 273 C 405 287 410 317 399 348 L 374 483 L 213 514 Z" />
+            </g>
+
+            <g class="thumb-assembly" data-finger="thumb" data-open="1">
+              <g data-joint="thumb-rotation" transform="rotate(0)">
+                <rect class="bone-shell thumb" x="-18" y="-84" width="36" height="90" rx="18" />
+                <circle class="joint-ring" cx="0" cy="-4" r="9" />
+                <g data-joint="thumb-middle" transform="translate(0 -78)">
+                  <rect class="bone-shell thumb" x="-17" y="-68" width="34" height="74" rx="17" />
+                  <circle class="joint-ring" cx="0" cy="-4" r="8" />
+                  <g data-joint="thumb-tip" transform="translate(0 -62)">
+                    <rect class="bone-shell thumb-tip" x="-15" y="-58" width="30" height="64" rx="15" />
+                  </g>
+                </g>
+              </g>
+            </g>
+
+            <g class="finger finger-pinky" data-finger="pinky" data-open="1" transform="translate(184 275)">
+              <g data-joint="proximal" transform="rotate(0)">
+                <rect class="bone-shell" x="-15" y="-72" width="30" height="80" rx="15" />
+                <circle class="joint-ring" cx="0" cy="-3" r="8" />
+                <g data-joint="middle" transform="translate(0 -66)">
+                  <rect class="bone-shell" x="-14" y="-58" width="28" height="66" rx="14" />
+                  <circle class="joint-ring" cx="0" cy="-3" r="7" />
+                  <g data-joint="tip" transform="translate(0 -52)">
+                    <rect class="bone-shell tip" x="-12" y="-48" width="24" height="54" rx="12" />
+                  </g>
+                </g>
+              </g>
+            </g>
+
+            <g class="finger finger-ring" data-finger="ring" data-open="1" transform="translate(240 261)">
+              <g data-joint="proximal" transform="rotate(0)">
+                <rect class="bone-shell" x="-17" y="-84" width="34" height="92" rx="17" />
+                <circle class="joint-ring" cx="0" cy="-3" r="9" />
+                <g data-joint="middle" transform="translate(0 -76)">
+                  <rect class="bone-shell" x="-15" y="-68" width="30" height="76" rx="15" />
+                  <circle class="joint-ring" cx="0" cy="-3" r="8" />
+                  <g data-joint="tip" transform="translate(0 -61)">
+                    <rect class="bone-shell tip" x="-13" y="-54" width="26" height="60" rx="13" />
+                  </g>
+                </g>
+              </g>
+            </g>
+
+            <g class="finger finger-middle" data-finger="middle" data-open="1" transform="translate(294 251)">
+              <g data-joint="proximal" transform="rotate(0)">
+                <rect class="bone-shell" x="-18" y="-92" width="36" height="100" rx="18" />
+                <circle class="joint-ring" cx="0" cy="-3" r="9" />
+                <g data-joint="middle" transform="translate(0 -84)">
+                  <rect class="bone-shell" x="-16" y="-72" width="32" height="80" rx="16" />
+                  <circle class="joint-ring" cx="0" cy="-3" r="8" />
+                  <g data-joint="tip" transform="translate(0 -64)">
+                    <rect class="bone-shell tip" x="-14" y="-58" width="28" height="64" rx="14" />
+                  </g>
+                </g>
+              </g>
+            </g>
+
+            <g class="finger finger-index" data-finger="index" data-open="1" transform="translate(348 264)">
+              <g data-joint="proximal" transform="rotate(0)">
+                <rect class="bone-shell" x="-17" y="-86" width="34" height="94" rx="17" />
+                <circle class="joint-ring" cx="0" cy="-3" r="9" />
+                <g data-joint="middle" transform="translate(0 -78)">
+                  <rect class="bone-shell" x="-15" y="-66" width="30" height="74" rx="15" />
+                  <circle class="joint-ring" cx="0" cy="-3" r="8" />
+                  <g data-joint="tip" transform="translate(0 -59)">
+                    <rect class="bone-shell tip" x="-13" y="-52" width="26" height="58" rx="13" />
+                  </g>
+                </g>
+              </g>
+            </g>
+
+            <g class="palm-assembly">
+              <path
+                class="palm-shell"
+                d="M 148 282 C 158 252 190 235 231 237 C 261 240 299 242 330 250 C 367 260 391 286 399 324 L 386 437 C 381 478 347 505 306 511 L 231 506 C 190 501 165 473 156 436 L 145 349 C 142 326 142 303 148 282 Z"
+              />
+              <path class="palm-inner" d="M 187 303 C 218 278 300 270 356 292 C 373 298 381 314 379 332 L 366 421 C 360 449 335 466 300 467 L 233 462 C 204 458 188 439 184 415 L 175 340 C 173 324 176 312 187 303 Z" />
+              <path class="tendon" d="M 214 455 C 249 390 245 345 264 302" />
+              <path class="tendon" d="M 260 463 C 283 398 279 347 294 298" />
+              <path class="tendon" d="M 310 464 C 315 413 317 353 330 301" />
+              <circle class="sensor-node" cx="252" cy="375" r="9" />
+              <circle class="sensor-node" cx="310" cy="385" r="7" />
+              <text class="palm-label" x="252" y="350">HAND.01</text>
+            </g>
+
+            <g class="wrist-assembly">
+              <path class="wrist-shell" d="M 207 487 L 326 490 L 347 615 C 346 633 332 640 312 638 L 222 633 C 204 631 195 619 197 602 Z" />
+              <rect class="wrist-slot" x="239" y="519" width="50" height="12" rx="6" />
+              <rect class="wrist-slot" x="242" y="557" width="44" height="10" rx="5" />
+              <rect class="wrist-slot" x="244" y="590" width="40" height="9" rx="4.5" />
+            </g>
+
+            <g class="svg-labels" aria-hidden="true">
+              <text x="107" y="237">01 / THUMB</text>
+              <line x1="109" y1="245" x2="112" y2="329" />
+              <text x="391" y="361">SCAN</text>
+              <text x="392" y="381" class="svg-label-value" data-hand-value="index">770 μs</text>
+              <text x="105" y="365">ROT</text>
+              <text x="105" y="385" class="svg-label-value" data-hand-value="thumb_rotation">500 μs</text>
+            </g>
+          </svg>
+
+          <div class="stage-axis" aria-hidden="true">
+            <span>X</span><span>Y</span><span>Z</span>
+          </div>
+        </div>
+
+        <div class="quick-actions">
+          <div class="safety-note">
+            <span class="safety-icon" aria-hidden="true">!</span>
+            <span>首次动作前，请确认舵机供电与机械行程。</span>
+          </div>
+          <div class="button-row">
+            <button class="btn btn-secondary" id="allClosedButton" type="button">
+              全部闭合
+            </button>
+            <button class="btn btn-danger-soft" id="pauseButton" type="button" aria-pressed="false">
+              暂停发送
+            </button>
+            <button class="btn btn-safety" id="allOpenButton" type="button">
+              全部张开
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel control-panel" aria-labelledby="controlTitle">
+        <div class="panel-heading compact">
+          <div>
+            <span class="section-index">02 / SERVO MATRIX</span>
+            <h2 id="controlTitle">六路输出</h2>
+          </div>
+          <label class="toggle">
+            <input id="outputEnabled" type="checkbox" checked />
+            <span aria-hidden="true"></span>
+            实时发送
+          </label>
+        </div>
+
+        <div class="calibration-bar">
+          <div>
+            <span class="calibration-label">参数来源</span>
+            <strong id="calibrationSource">内置安全范围</strong>
+          </div>
+          <label class="file-button" for="calibrationFile">
+            导入 JSON
+          </label>
+          <input id="calibrationFile" type="file" accept=".json,application/json" hidden />
+        </div>
+
+        <div class="servo-list" id="servoControls" aria-live="polite"></div>
+
+        <div class="control-footer">
+          <div class="micro-stat">
+            <span>输出频率上限</span>
+            <strong>33 Hz</strong>
+          </div>
+          <div class="micro-stat">
+            <span>当前模式</span>
+            <strong id="modeReadout">手动控制</strong>
+          </div>
+        </div>
+      </aside>
+
+      <section class="panel vision-panel" aria-labelledby="visionTitle">
+        <div class="panel-heading compact">
+          <div>
+            <span class="section-index">03 / VISION INPUT</span>
+            <h2 id="visionTitle">手势识别</h2>
+          </div>
+          <button class="btn btn-secondary" id="cameraButton" type="button">
+            启动摄像头
+          </button>
+        </div>
+
+        <div class="vision-layout">
+          <div class="camera-frame" id="cameraFrame">
+            <video id="cameraVideo" muted playsinline hidden></video>
+            <canvas id="cameraCanvas" aria-label="摄像头手势骨架预览"></canvas>
+            <div class="camera-placeholder" id="cameraPlaceholder">
+              <span class="camera-reticle" aria-hidden="true"></span>
+              <strong>等待视觉输入</strong>
+              <span>启动摄像头后，在此显示手部骨架与开合分数。</span>
+            </div>
+            <span class="camera-live" id="cameraLive">STANDBY</span>
+          </div>
+
+          <div class="score-panel">
+            <div class="score-heading">
+              <span>OPENNESS</span>
+              <span>0 闭合 / 1 张开</span>
+            </div>
+            <div class="score-list" id="scoreList">
+              <div class="score-row" data-score="thumb">
+                <span>拇指</span>
+                <div class="score-track"><span></span></div>
+                <output>0.50</output>
+              </div>
+              <div class="score-row" data-score="index">
+                <span>食指</span>
+                <div class="score-track"><span></span></div>
+                <output>0.50</output>
+              </div>
+              <div class="score-row" data-score="middle">
+                <span>中指</span>
+                <div class="score-track"><span></span></div>
+                <output>0.50</output>
+              </div>
+              <div class="score-row" data-score="ring">
+                <span>无名指</span>
+                <div class="score-track"><span></span></div>
+                <output>0.50</output>
+              </div>
+              <div class="score-row" data-score="pinky">
+                <span>小指</span>
+                <div class="score-track"><span></span></div>
+                <output>0.50</output>
+              </div>
+            </div>
+            <p class="vision-note" id="visionNote" role="status">
+              摄像头模式会把手势分数映射为六路安全脉冲。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel console-panel" aria-labelledby="consoleTitle">
+        <div class="panel-heading compact">
+          <div>
+            <span class="section-index">04 / SERIAL MONITOR</span>
+            <h2 id="consoleTitle">串口监视器</h2>
+          </div>
+          <button class="btn btn-ghost" id="clearLogButton" type="button">清空</button>
+        </div>
+
+        <div class="console-window" id="consoleLog" role="log" aria-live="polite" aria-label="串口日志">
+          <div class="log-line log-system">
+            <span class="log-time">--:--:--</span>
+            <span class="log-type">SYS</span>
+            <span>调试台已就绪。未连接硬件时可在模拟模式中检查手形映射。</span>
+          </div>
+        </div>
+        <div class="console-footer">
+          <span><i class="legend-dot tx"></i> TX 发送</span>
+          <span><i class="legend-dot rx"></i> RX 返回</span>
+          <span><i class="legend-dot sys"></i> SYS 系统</span>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>ROBOTIC HAND DEBUG CONSOLE</span>
+      <span>Arduino Uno · PCA9685 · 115200 baud</span>
+      <span>本地运行 / 不上传画面</span>
+    </footer>
+
+    <div class="toast-region" id="toastRegion" aria-live="assertive"></div>
+    <script type="module" src="./debugger.js"></script>
+  </body>
+</html>

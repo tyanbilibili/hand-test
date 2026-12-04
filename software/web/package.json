@@ -1,0 +1,14 @@
+{
+  "name": "robotic-hand-debugger",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser-based servo, calibration, and camera debugger for Robotic Hand.",
+  "scripts": {
+    "test": "node --test debugger-core.test.mjs && playwright test",
+    "test:unit": "node --test debugger-core.test.mjs",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.55.0"
+  }
+}
