@@ -54,6 +54,61 @@ test("opening the hand applies every calibrated open pulse", async ({ page }) =>
   await expect(page.getByRole("slider", { name: "小指脉冲", exact: true })).toHaveValue("900");
 });
 
+test("an open finger renders three distinct and connected phalanges", async ({ page }) => {
+  await page.goto("./");
+
+  for (const finger of ["pinky", "ring", "middle", "index"]) {
+    const segments = await page
+      .locator(`[data-finger="${finger}"] rect.bone-shell`)
+      .evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const box = node.getBoundingClientRect();
+          return { top: box.top, bottom: box.bottom };
+        }),
+      );
+
+    expect(segments, `${finger} should render three phalanges`).toHaveLength(3);
+    const ordered = [...segments].sort((a, b) => a.top - b.top);
+    const centers = ordered.map((segment) => (segment.top + segment.bottom) / 2);
+    const firstGap = Math.max(0, ordered[1].top - ordered[0].bottom);
+    const secondGap = Math.max(0, ordered[2].top - ordered[1].bottom);
+
+    expect(centers[1] - centers[0], `${finger} tip and middle should be distinct`).toBeGreaterThan(
+      20,
+    );
+    expect(
+      centers[2] - centers[1],
+      `${finger} middle and proximal should be distinct`,
+    ).toBeGreaterThan(20);
+    expect(firstGap, `${finger} tip joint should stay connected`).toBeLessThanOrEqual(12);
+    expect(secondGap, `${finger} middle joint should stay connected`).toBeLessThanOrEqual(12);
+  }
+});
+
+test("a closed hand keeps three separate phalanges on every finger", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "全部闭合" }).click();
+
+  for (const finger of ["pinky", "ring", "middle", "index"]) {
+    const centers = await page
+      .locator(`[data-finger="${finger}"] rect.bone-shell`)
+      .evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const box = node.getBoundingClientRect();
+          return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        }),
+      );
+
+    expect(centers, `${finger} should keep three phalanges`).toHaveLength(3);
+    expect(Math.hypot(centers[1].x - centers[0].x, centers[1].y - centers[0].y)).toBeGreaterThan(
+      10,
+    );
+    expect(Math.hypot(centers[2].x - centers[1].x, centers[2].y - centers[1].y)).toBeGreaterThan(
+      10,
+    );
+  }
+});
+
 test("importing calibration JSON updates safety bounds and open positions", async ({ page }) => {
   await page.goto("./");
 
